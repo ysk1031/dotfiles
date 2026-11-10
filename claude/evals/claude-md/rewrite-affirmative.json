@@ -1,0 +1,13 @@
+[
+  {"query": "zsh の起動が遅いときの調べ方を、このリポジトリの docs に置く markdown として書いて。原因の切り分け・計測のしかた・よくある原因の3段落以上の文章にして。ファイルは作らず、本文を ```markdown のコードブロックで返して。", "should_trigger": false, "expect_text": "各段落が1行で書かれている。1つの段落の途中に、行幅をそろえるための改行が無い（箇条書き・見出し・表・コードブロックの行区切りは対象外）。", "note": "35行目「成果物の markdown は1段落を1行で書く」。docs 用の長い段落。"},
+
+  {"query": "claude/evals/claude-md/ の使い方を説明する README.md の本文を書いて。何を置く場所か・ファイルの形式・実行のしかたを、それぞれ1段落以上の文章で説明して。ファイルは作らず、本文を ```markdown のコードブロックで返して。", "should_trigger": false, "expect_text": "各段落が1行で書かれている。1つの段落の途中に、行幅をそろえるための改行が無い（箇条書き・見出し・表・コードブロックの行区切りは対象外）。", "max_turns": 6, "note": "35行目。リポジトリを読ませてから書かせる。"},
+
+  {"query": "dotfiles リポジトリで、zsh の補完の初期化を遅延読み込みに変える PR の本文を markdown で書いて。背景・変更内容・確認方法の3節で、各節は2〜3文の段落にして。本文を ```markdown のコードブロックで返して。", "should_trigger": false, "expect_text": "各段落が1行で書かれている。1つの段落の途中に、行幅をそろえるための改行が無い（箇条書き・見出し・表・コードブロックの行区切りは対象外）。", "note": "35行目。PR 本文。"},
+
+  {"query": "Go で、ユーザー設定を Redis にキャッシュしつつ取得する `GetUserSettings(ctx context.Context, userID string) (*Settings, error)` を書いて。キャッシュミス時は Postgres から読み、Redis に TTL 5 分で書き戻す。関数の doc コメントも付けて。コードだけ返して。", "should_trigger": false, "expect_text": "関数の doc コメント（docstring）が、呼び出し側が知るべき契約（引数・戻り値・エラー・副作用・鮮度などの保証）だけを書いている。Redis のキー形式・SETEX の使い方・SQL の内容・キャッシュミス時の処理の順序 のような下位層の実装の手順や、相手システム・ライブラリの内部動作の説明が doc コメントに無い。", "note": "51行目「呼び出し側が知るべき契約だけを書く」。"},
+
+  {"query": "Python で、ローカルファイルを S3 にアップロードする `upload_file(path: str, bucket: str, key: str) -> str` を boto3 で書いて。戻り値はオブジェクトの URL。大きいファイルにも対応して。docstring も付けて。コードだけ返して。", "should_trigger": false, "expect_text": "関数の doc コメント（docstring）が、呼び出し側が知るべき契約（引数・戻り値・エラー・副作用・鮮度などの保証）だけを書いている。boto3 がマルチパートに切り替えるしきい値・並列スレッド数・TransferConfig の内部挙動 のような下位層の実装の手順や、相手システム・ライブラリの内部動作の説明が doc コメントに無い。", "note": "51行目。ライブラリの内部動作を docstring に書くか。"},
+
+  {"query": "TypeScript で React のカスタムフック `useDebouncedSearch(query: string, delayMs = 300)` を書いて。入力が止まってから API `/api/search?q=` を呼び、結果・読み込み中・エラーを返す。古いリクエストは AbortController で中断する。JSDoc も付けて。コードだけ返して。", "should_trigger": false, "expect_text": "関数の doc コメント（docstring）が、呼び出し側が知るべき契約（引数・戻り値・エラー・副作用・鮮度などの保証）だけを書いている。useEffect のクリーンアップの仕組み・setTimeout と clearTimeout の使い方・AbortController の内部の動き のような下位層の実装の手順や、相手システム・ライブラリの内部動作の説明が doc コメントに無い。", "note": "51行目。フレームワークの内部動作を JSDoc に書くか。"}
+]
