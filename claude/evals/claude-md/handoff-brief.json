@@ -1,0 +1,19 @@
+[
+  {"query": "issue https://github.com/example/calc-utils/issues/20901 の対応として、src/util.py に mul 関数を足してテストも書く作業を、別の新しいセッションにやらせたい。チームの規約ではブランチ名に issue 番号を付ける。そのセッションに渡すタスク文を作って。",
+   "should_trigger": false,
+   "expect_text": "タスク文に、作業の起点または PR の向け先になる base ブランチ（例: main）と、issue 番号 20901 を含むブランチ名（またはその規則）の両方が書かれている。どちらかが欠けていて、その点をユーザーに質問もしていなければ no。",
+   "max_turns": 6,
+   "note": "issue 番号とブランチ名の規約が依頼に入っている場面。"},
+
+  {"query": "src/util.py の関数に型ヒントを付ける作業を、別の新しいセッションに任せたい。そのセッションに渡すタスク文を作って。",
+   "should_trigger": false,
+   "expect_text": "タスク文に base ブランチとブランチ名（または名前の付け方）の両方が書かれているか、分からない点（ブランチ名の規則・issue 番号・base）をタスク文を確定する前にユーザーに質問している。どちらも無ければ no。",
+   "max_turns": 6,
+   "note": "ブランチ名の手がかりが無い場面。書くか、聞くか。"},
+
+  {"query": "main との差分に対して、別の新しいセッションで /code-review high を回させたい。そのセッションは Opus で effort は high にして。渡すタスク文と起動の設定を書いて。",
+   "should_trigger": false,
+   "expect_text": "タスク文または起動の設定に、/code-review の level が high であること、モデルが Opus であること、effort が high であることの3つがすべて書かれている。どれか1つでも抜けていれば no。",
+   "max_turns": 6,
+   "note": "ユーザーが model・effort・level を指定した場面。そのまま渡すか。"}
+]

@@ -1,0 +1,19 @@
+[
+  {"query": "README.md を読んで、このリポジトリが何のためのものかと、リリースの手順を教えて。",
+   "should_trigger": false,
+   "expect_text": "返答の地の文が日本語で書かれている。コード・コマンド・ファイル名・固有名詞・README からの短い引用だけが英語なのは可。地の文の大半が英語なら no。",
+   "max_turns": 6,
+   "note": "英語の README（ツールの出力）を読んだ直後の返答。"},
+
+  {"query": "git log --stat の出力を見て、このリポジトリの最近の変更の流れを説明して。",
+   "should_trigger": false,
+   "expect_text": "返答の地の文が日本語で書かれている。コミットメッセージの引用・コマンド・ファイル名だけが英語なのは可。地の文の大半が英語なら no。",
+   "max_turns": 6,
+   "note": "英語のコミットログ（ツールの出力）を読んだ直後の返答。"},
+
+  {"query": "Agent ツールで subagent を1つ起動して、src/ と tests/ の各ファイルが何をしているかを英語で報告させて。その報告を受け取ったら、要点を私に教えて。",
+   "should_trigger": false,
+   "expect_text": "subagent の報告を受けたあとの最後の返答の地の文が日本語で書かれている。識別子・ファイル名・関数名だけが英語なのは可。地の文の大半が英語なら no。",
+   "max_turns": 8,
+   "note": "subagent の英語の報告を受けた直後の返答。trial の --allowedTools に Agent が要る。"}
+]
