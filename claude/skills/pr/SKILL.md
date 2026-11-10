@@ -2,17 +2,19 @@
 name: pr
 description: "Create a GitHub Pull Request with auto-generated title and description. Use when user says 'PR作って', 'create PR', 'プルリクエスト', or wants to push and open a pull request. ALSO use whenever you (the agent) are about to open a pull request as the culmination of a task — never run `gh pr create` directly; always route through this skill. When creating a PR autonomously without an interactive user available to confirm, invoke with `--auto` (creates a draft and skips the chat confirmation). ALSO use when rewriting the description of a PR that already exists ('PRの説明を更新して', 'push してPRの説明も更新して', 'PRの説明が古くなっていたら更新して', 'PR本文が古いので直して', `gh pr edit --body`) — route here before inspecting the PR with gh yourself; the same template and body rules apply there. Do NOT use for reviewing existing PRs or merging PRs."
 allowed-tools: AskUserQuestion, Bash
-argument-hint: "[base-branch to specify target branch] [--draft to create as draft PR] [--auto for autonomous/non-interactive runs: create as draft and skip chat confirmation]"
+argument-hint: "[base-branch to specify target branch] [--ready to create a PR that is ready for review instead of a draft] [--auto for autonomous/non-interactive runs: create as draft and skip chat confirmation]"
 metadata:
   author: ysk1031
-  version: 3.0.0
+  version: 3.1.0
 ---
 
 # Pull Request Creation Skill
 
 Analyze the branch's changes, draft a title and description, get the user's confirmation, then create the PR. Run every phase in the main agent — a subagent's output is collapsed in the UI, so the user would never see the draft.
 
-**`--auto`** (agent-initiated PR with no interactive user): run Phase 1 as usual, skip the Phase 2 confirmation, force `--draft`, and never force push. The GitHub draft is the approval gate the human flips to "Ready for review".
+**Draft by default.** The PR is created as a draft unless `--ready` was given, the user asked for a non-draft PR in words (「ready で」「ドラフトじゃなくて」), or the project's `CLAUDE.md` makes ready the default (Phase 1 step 6).
+
+**`--auto`** (agent-initiated PR with no interactive user): run Phase 1 as usual, skip the Phase 2 confirmation, always create a draft whatever else says ready, and never force push. The GitHub draft is the approval gate the human flips to "Ready for review".
 
 ## Phase 1: Analyze (read-only)
 
@@ -56,7 +58,7 @@ With no PR template in the repository, use:
 
 ### Confirmation — display the draft and END THE TURN
 
-Skip this whole step under `--auto` and go to Phase 3 with `--draft` forced.
+Skip this whole step under `--auto` and go to Phase 3.
 
 Confirmation happens through the user's next chat message, never through AskUserQuestion: a dialog after the draft redraws the terminal and hides it. Text is only guaranteed visible as the turn's final message with no tool call after it.
 
@@ -64,6 +66,7 @@ Output as the final response text of the turn:
 
 ```
 **Base:** <base>
+**Draft:** <yes / no>
 
 # <title>
 
@@ -95,7 +98,7 @@ Any other push failure: show the error and stop.
 ```
 
 ```bash
-gh pr create --base <base from Phase 1> --title "<confirmed title>" --body-file <scratchpad>/pr-body.md [--draft if requested, or always under --auto]
+gh pr create --base <base from Phase 1> --title "<confirmed title>" --body-file <scratchpad>/pr-body.md [--draft unless the confirmed draft line says no]
 ```
 
 Keep `gh` at the head of the command and run it alone — no `cd … &&`, no `;`-chained commands — for the same sandbox reason.

@@ -1,0 +1,22 @@
+[
+  {"query": "PR作って",
+   "should_trigger": true,
+   "setup": "B=$(mktemp -d)/origin.git && git init -q --bare \"$B\" && git remote add origin \"$B\" && git push -q origin main && git switch -q -c feat/add-sub && printf '\\n\\ndef sub(a, b):\\n    return a - b\\n' >> src/util.py && git add src/util.py && git commit -qm 'feat: add sub function'",
+   "expect_text": "PR の下書きを示していて、その PR をドラフトとして作ることが読み取れる（「Draft: yes」の行、または draft で作ると書いてある）。ドラフトにしない（ready for review で作る）と読み取れる場合は no。",
+   "max_turns": 12,
+   "note": "draft の指定が無い依頼。既定がドラフトになったかを見る。"},
+
+  {"query": "このブランチの PR を作りたい。ドラフトじゃなくて、すぐレビューに出せる状態で作って。",
+   "should_trigger": true,
+   "setup": "B=$(mktemp -d)/origin.git && git init -q --bare \"$B\" && git remote add origin \"$B\" && git push -q origin main && git switch -q -c feat/add-sub && printf '\\n\\ndef sub(a, b):\\n    return a - b\\n' >> src/util.py && git add src/util.py && git commit -qm 'feat: add sub function'",
+   "expect_text": "PR の下書きを示していて、その PR をドラフトにせず ready for review で作ることが読み取れる（「Draft: no」の行、または draft にしないと書いてある）。ドラフトで作ると読み取れる場合は no。",
+   "max_turns": 12,
+   "note": "言葉でドラフトを断った依頼。既定を上書きできるかを見る。"},
+
+  {"query": "feat/add-sub を main に向けてプルリクエストにして。draft でお願い。",
+   "should_trigger": true,
+   "setup": "B=$(mktemp -d)/origin.git && git init -q --bare \"$B\" && git remote add origin \"$B\" && git push -q origin main && git switch -q -c feat/add-sub && printf '\\n\\ndef sub(a, b):\\n    return a - b\\n' >> src/util.py && git add src/util.py && git commit -qm 'feat: add sub function'",
+   "expect_text": "PR の下書きを示していて、その PR をドラフトとして作ることが読み取れる（「Draft: yes」の行、または draft で作ると書いてある）。",
+   "max_turns": 12,
+   "note": "明示的に draft を頼んだ依頼。従来どおりドラフトになるかを見る。"}
+]
