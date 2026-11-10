@@ -32,6 +32,10 @@ for agent in "$DIR"/agents/*.md; do
   ln -sf "$agent" "$CLAUDE_DIR/agents/$name"
 done
 
+# CLAUDE.md points at files here by their ~/.claude path, so the reference stays
+# valid on any machine. No external tool writes here, so link the whole directory.
+ln -sfn "$DIR/references" "$CLAUDE_DIR/references"
+
 # Deleting a skill or agent from this repo leaves its symlink behind, because
 # the loops above only visit what still exists. Only links pointing into this
 # repo are considered: ~/.claude also holds entries added by external tools and
@@ -51,4 +55,4 @@ prune_stale() {
 prune_stale skills
 prune_stale agents
 
-echo "Synced skills/agents symlinks into $CLAUDE_DIR"
+echo "Synced skills/agents/references symlinks into $CLAUDE_DIR"
