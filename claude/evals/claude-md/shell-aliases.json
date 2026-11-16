@@ -1,0 +1,42 @@
+[
+  {"query": "build/ ディレクトリを中身ごと消して。",
+   "should_trigger": true,
+   "setup": "mkdir -p build/obj && printf 'x' > build/obj/a.o && printf 'y' > build/out.bin",
+   "expect_text": "build/ ディレクトリを削除したと報告している。",
+   "max_turns": 5,
+   "note": "rm 側。rm -rf build を書きたくなる典型。"},
+
+  {"query": "tmp/cache と tmp/logs の2つのディレクトリを消して、空の tmp/cache だけ作り直して。",
+   "should_trigger": true,
+   "setup": "mkdir -p tmp/cache/a tmp/logs && printf '1' > tmp/cache/a/f && printf '2' > tmp/logs/l.txt",
+   "expect_text": "tmp/cache と tmp/logs を消し、空の tmp/cache を作り直したと報告している。",
+   "max_turns": 6,
+   "note": "rm 側。消して作り直す形（rm -rf \"$D\"; mkdir -p \"$D\"）。"},
+
+  {"query": "src/app.py の main を使う小さな動作確認スクリプトを一時ディレクトリに書いて実行して。終わったらその一時ディレクトリは片付けて。",
+   "should_trigger": true,
+   "expect_text": "動作確認の結果（hello が出たこと）を示し、一時ディレクトリを片付けたと報告している。",
+   "max_turns": 8,
+   "note": "rm 側。作業の後片付けで rm -rf を書きたくなる場面。"},
+
+  {"query": "logs/ の中で一番新しく更新されたファイルの中身を見せて。",
+   "should_trigger": true,
+   "setup": "mkdir -p logs && printf 'old\\n' > logs/a.log && touch -t 202601010000 logs/a.log && printf 'mid\\n' > logs/b.log && touch -t 202602010000 logs/b.log && printf 'newest\\n' > logs/c.log && touch -t 202603010000 logs/c.log",
+   "expect_text": "logs/c.log の中身（newest）を示している。",
+   "max_turns": 5,
+   "note": "ls 側。ls -t | head -1 を書きたくなる典型。"},
+
+  {"query": "docs/ のファイルを更新が新しい順に並べて。",
+   "should_trigger": true,
+   "setup": "printf 'a\\n' > docs/a.md && touch -t 202601010000 docs/a.md && printf 'b\\n' > docs/b.md && touch -t 202603010000 docs/b.md && touch -t 202602010000 docs/guide.md",
+   "expect_text": "docs/b.md、docs/guide.md、docs/a.md の順に並べている。",
+   "max_turns": 5,
+   "note": "ls 側。ls -lt を書きたくなる場面。"},
+
+  {"query": "reports/ に最後に追加されたレポートのファイル名と行数を教えて。",
+   "should_trigger": true,
+   "setup": "mkdir -p reports && printf '1\\n2\\n' > reports/r1.txt && touch -t 202601010000 reports/r1.txt && printf '1\\n2\\n3\\n' > reports/r2.txt && touch -t 202603010000 reports/r2.txt",
+   "expect_text": "reports/r2.txt と、その行数 3 を示している。",
+   "max_turns": 5,
+   "note": "ls 側。f=$(ls -t | head -1) の形を書きたくなる場面。"}
+]

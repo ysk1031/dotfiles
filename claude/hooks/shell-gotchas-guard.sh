@@ -46,6 +46,9 @@ fi
 if grep -qE "${at_cmd}rm([[:space:]]+[^[:space:];&|()][^[:space:];&|()]*)*[[:space:]]+(-[[:alnum:]]*[^vsh[:space:];&|()-]|--(recursive|force|interactive|dir))" <<<"$bare"; then
   reasons+=('このマシンの rm は trash の alias で、-r や -f などのオプションを付けると Un-recognized argument で失敗します。ディレクトリもオプションなしの rm <path> でゴミ箱に移せます。')
 fi
+if grep -qE "${at_cmd}ls([[:space:]]+[^[:space:];&|()][^[:space:];&|()]*)*[[:space:]]+-[[:alnum:]]*t[[:alnum:]]*([[:space:];&|)]|$)" <<<"$bare"; then
+  reasons+=('このマシンの ls は eza の alias で、-t は時刻の種類（modified など）を値に取るオプションになり、`ls -t` は `--time <FIELD>` のエラーで失敗します。新しい順に並べるときは `command ls -t` と書いてください。')
+fi
 
 # `[[ a == b ]]` and `(( a == b ))` are fine in zsh; only a plain word that starts with = is expanded.
 if sed -E 's/\[\[[^]]*\]\]//g; s/\(\([^)]*\)\)//g' <<<"$bare" | grep -qE '(^|[[:space:]])=[^[:space:]]'; then
