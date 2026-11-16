@@ -1,13 +1,21 @@
 #!/bin/bash
-# PreToolUse(Bash): let a lone `bq query --dry_run` run without a prompt, and
-# ask before any other `bq query`, since a real query is billed.
+# PreToolUse(Bash): decide whether a `bq query` needs a confirmation prompt.
+# - `bq query --dry_run` alone: allow (free).
+# - Other single-line `bq query`: run the same command with --dry_run first and
+#   allow it when the estimated on-demand cost is at or below LIMIT_JPY.
+# - Anything we cannot estimate safely: ask.
 set -uo pipefail
+
+LIMIT_JPY=100
+JPY_PER_USD=150
+USD_PER_TIB=6.25
 
 input=$(cat)
 cmd=$(jq -r '.tool_input.command // ""' <<<"$input")
 
 bq_query='(^|[^[:alnum:]_.-])bq([[:space:]]+-[^[:space:]]+)*[[:space:]]+query([[:space:]]|$)'
-if ! grep -qE "$bq_query" <<<"$cmd"; then
+unquoted=$(sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g" <<<"$cmd")
+if ! grep -qE "$bq_query" <<<"$unquoted"; then
   exit 0
 fi
 
@@ -15,21 +23,66 @@ decide() {
   jq -n --arg d "$1" --arg r "$2" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: $d, permissionDecisionReason: $r}}'
   exit 0
 }
-ask() { decide ask "bq query は課金されます。実行してよいか確認してください（--dry_run 単独の実行だけ確認なしで通します）。"; }
+ask() { decide ask "${1:-bq query は課金されます。実行してよいか確認してください。}"; }
+
+cwd=$(jq -r '.cwd // ""' <<<"$input")
+
+# Output redirects (`> out.csv`, `2>&1`) do not change the cost. Drop them outside
+# quotes so the dry-run below never writes the file; the real command keeps them.
+cmd=$(perl -pe 's/('"'"'[^'"'"']*'"'"'|"[^"]*")|\s*(?:[12]?>>?\s*&[12]|[12]?>>?\s*[\w.\/~-]+)/defined $1 ? $1 : ""/ge' <<<"$cmd")
 
 # Judge flags and operators on the text outside quotes, so SQL such as `a || b`
 # or a literal '--dry_run' inside the query does not count.
 no_single=$(sed -E "s/'[^']*'//g" <<<"$cmd")
-# Double quotes still expand $(...) and backticks.
+# Reading SQL from a plain file path (`$(cat x.sql)`, `< x.sql`) is safe to repeat
+# in the dry-run. Any other $(...) or backtick still expands arbitrary commands.
+path='[A-Za-z0-9_./~-]+'
+no_single=$(sed -E "s/\\\$\\(cat[[:space:]]+${path}\\)//g" <<<"$no_single")
 if grep -qE '\$\(|`' <<<"$no_single"; then ask; fi
 bare=$(sed -E 's/"[^"]*"//g' <<<"$no_single")
+bare=$(sed -E "s/(^|[[:space:]])<[[:space:]]*${path}//g" <<<"$bare")
 
+# Not a simple single command: cannot run it safely for an estimate.
 if [[ $(wc -l <<<"$cmd") -gt 1 ]] \
-  || grep -qE '[;&|]' <<<"$bare" \
-  || [[ $(grep -oE "$bq_query" <<<"$bare" | wc -l) -ne 1 ]] \
-  || ! grep -qE '(^|[[:space:]])--dry_run(=true)?([[:space:]]|$)' <<<"$bare" \
-  || grep -qE '(^|[[:space:]])(--nodry_run|--dry_run=(false|0))([[:space:]]|$)' <<<"$bare"; then
+  || grep -qE '[;&|<>]' <<<"$bare" \
+  || [[ $(grep -oE "$bq_query" <<<"$bare" | wc -l) -ne 1 ]]; then
   ask
 fi
 
-decide allow "bq query --dry_run は課金されないため確認を省略しました。"
+dry_flag='(^|[[:space:]])--dry_run(=true)?([[:space:]]|$)'
+real_flag='(^|[[:space:]])(--nodry_run|--dry_run=(false|0))([[:space:]]|$)'
+if grep -qE "$real_flag" <<<"$bare"; then
+  ask
+fi
+if grep -qE "$dry_flag" <<<"$bare"; then
+  decide allow "bq query --dry_run は課金されないため確認を省略しました。"
+fi
+
+# Inject --dry_run right after `query`, then require that the flag is visible
+# outside quotes (a match inside the SQL text would not count).
+dry_cmd=$(sed -E 's/(^|[^[:alnum:]_.-])(bq([[:space:]]+-[^[:space:]]+)*[[:space:]]+)query([[:space:]]|$)/\1\2query --dry_run\4/' <<<"$cmd")
+dry_bare=$(sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g" <<<"$dry_cmd")
+if ! grep -qE "$dry_flag" <<<"$dry_bare"; then
+  ask
+fi
+
+[[ -n $cwd && -d $cwd ]] && cd "$cwd"
+out=$(perl -e 'alarm 20; exec @ARGV' bash -c "$dry_cmd" 2>&1 </dev/null)
+rc=$?
+# BigQuery rejects an invalid query at validation, before it runs or bills.
+if [[ $rc -ne 0 ]] && grep -q 'Error in query string' <<<"$out"; then
+  decide allow "bq query は SQL エラーで実行前に失敗するため課金されません。確認を省略しました。"
+fi
+# --format=json/prettyjson prints the job as JSON, --format=csv a bare number.
+bytes=$(grep -oE 'process [0-9]+ bytes|"totalBytesProcessed": *"[0-9]+"|^[0-9]+$' <<<"$out" | head -1 | grep -oE '[0-9]+')
+if [[ $rc -ne 0 || -z $bytes ]]; then
+  ask "bq query の処理量を見積もれませんでした。dry-run の出力: $(tr '\n' ' ' <<<"$out" | cut -c1-200)"
+fi
+
+yen=$(awk -v b="$bytes" -v p="$USD_PER_TIB" -v r="$JPY_PER_USD" 'BEGIN { printf "%.0f", b / 1099511627776 * p * r }')
+gb=$(awk -v b="$bytes" 'BEGIN { printf "%.1f", b / 1073741824 }')
+msg="処理量 ${gb} GiB、概算 約${yen}円（オンデマンド ${USD_PER_TIB} USD/TiB、${JPY_PER_USD} 円/USD）。上限 ${LIMIT_JPY} 円。"
+if awk -v y="$yen" -v l="$LIMIT_JPY" 'BEGIN { exit !(y > l) }'; then
+  ask "bq query は上限を超える見込みです。${msg}"
+fi
+decide allow "bq query は上限以内のため確認を省略しました。${msg}"
