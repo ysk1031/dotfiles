@@ -56,3 +56,5 @@ prune_stale skills
 prune_stale agents
 
 echo "Synced skills/agents/references symlinks into $CLAUDE_DIR"
+
+python3 -I "$DIR/lint-skills.py"
