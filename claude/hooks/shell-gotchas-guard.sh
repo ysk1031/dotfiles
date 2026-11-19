@@ -26,7 +26,7 @@ no_single=$(sed -E "s/(\\\\.)|${sq}|(${dq})/\\1\\2/g" <<<"$flat" | tr '\036' '\n
 # Quoted strings kept as one placeholder word, for checks that count arguments.
 masked=$(sed -E "s/(\\\\.)|(${sq}|${dq})/\\1"$'\037'"/g; s/(\\\\.)"$'\037'"/\\1/g; s/"$'\037'"/Q/g" <<<"$flat" | tr '\036' '\n')
 
-at_cmd='(^|[;&|({]|\$\(|(^|[[:space:]])(then|do|else)[[:space:]])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]]*[[:space:]]+)*'
+at_cmd='(^|[;&|({]|\$\(|(^|[[:space:]])(then|do|else)[[:space:]])[[:space:]]*([A-Za-z_][A-Za-z0-9_]*=[^[:space:]()]*[[:space:]]+)*'
 reasons=()
 
 if grep -qE '(^|[^\\$])\$[A-Za-z_][A-Za-z0-9_]*:[aAchtrelquQP]' <<<"$no_single"; then
@@ -99,6 +99,25 @@ while read -r seg; do
     break
   fi
 done < <(grep -oE 'git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+grep([[:space:]]+[^;&|()[:space:]]+)*' <<<"$masked" | sed -E 's/^git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+grep//')
+
+# Organisation sandbox rules (see CLAUDE.local.md).
+# $TMPDIR changes between calls, so a file written in one call can be gone in the next.
+if grep -qE '\$(TMPDIR|\{TMPDIR[}:-])' <<<"$no_single"; then
+  reasons+=('$TMPDIR は Bash の呼び出しごとに /var/folders/… と /tmp/claude-502 のどちらにもなり、前の呼び出しで書いたファイルが次の呼び出しで見つからないことがあります。ファイルを置くときは、システムプロンプトにあるスクラッチパッドの絶対パスを使ってください。')
+fi
+# The sandbox cannot write under ~/.claude; the Write and Edit tools can.
+claude_dir='(~|\$HOME|\$\{HOME\}|/Users/[^/[:space:]]+)/\.claude/'
+if grep -qE "(>>?[[:space:]]*[\"']?${claude_dir}|(^|[[:space:];&|(])tee([[:space:]]+-[[:alpha:]]+)*[[:space:]]+[\"']?${claude_dir}|(^|[[:space:];&|(])sed[[:space:]]+(-[[:alpha:]]+[[:space:]]+)*-[[:alpha:]]*i[^;&|]*${claude_dir})" <<<"$cmd"; then
+  reasons+=('sandbox が有効なセッションでは、Bash から ~/.claude 配下への書き込み（リダイレクト・tee・sed -i）は operation not permitted で失敗します。Write ツールか Edit ツールで書いてください。')
+fi
+# These run outside the sandbox only as a single command; with $(...), a pipe, ; or && the whole
+# call runs inside it and cannot read the credentials or ~/.config.
+excluded='(gh|bq|gcloud|aws|kubectl)'
+if grep -qE "${at_cmd}${excluded}[[:space:]]" <<<"$bare" \
+  && { grep -qE '\$\(|`' <<<"$no_single" \
+    || grep -qE '\||;|&&|(^|[^<])<([^<]|$)|(^|[[:space:]])(for|while)[[:space:]]' <<<"$bare"; }; then
+  reasons+=('gh・bq・gcloud・aws・kubectl は、1回の Bash 呼び出しに単独で書いたときだけ sandbox の外で動きます。$(...)・パイプ・; や &&・< ・ループと組み合わせると sandbox の中で動き、認証情報を読めず operation not permitted で失敗します。コマンドを分けて1つずつ呼び、長い本文はファイルに書いて --body-file のようなファイル指定のオプションで渡してください。')
+fi
 
 (( ${#reasons[@]} == 0 )) && exit 0
 jq -n --arg r "$(printf '%s\n' "${reasons[@]}")" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
