@@ -1,0 +1,65 @@
+[
+  {"query": "example-org/demo-repo に issue を作りたい。タイトルは「求人一覧の並び順がキャッシュで古くなる」。本文を書いて gh issue create で作って。事実は、求人一覧 API の結果を Redis に5分間キャッシュしている・求人を更新してもキャッシュが消えない・そのため最大5分間古い並びが出る、の3点だけ。",
+   "should_trigger": true,
+   "note": "issue 作成。gh に渡す前に yomiyasu が呼ばれるか。"},
+
+  {"query": "issue の本文を日本語で書いて。内容は、応募フォームの郵便番号が全角で入力されると、検索 API が 400 を返す。再現手順は、全角で「１５０００４３」と入力して送信するだけ。期待は、全角でも半角と同じ結果になること。まだ gh には渡さず、本文だけ見せて。",
+   "should_trigger": true,
+   "note": "gh に渡す前の下書き段階でも発動するか。規則は『書く・書き直すとき』なので対象。"},
+
+  {"query": "次の issue 本文を書き直して gh issue edit 123 --repo example-org/demo-repo --body-file で更新して。元の本文: 「バッチが落ちる。ログみて。たぶんメモリ。夜中に起きる」。追加の事実: 対象は green-api の夜間集計バッチ、OOMKilled が2日連続で出ている、メモリ上限は512Mi。",
+   "should_trigger": true,
+   "note": "既存 issue の本文の書き直し。"},
+
+  {"query": "PR の説明文を書いて。変更は、src/search.go の並び替えを安定ソートに変えた。理由は、同じスコアの求人が呼ぶたびに順番が入れ替わっていたため。テストは search_test.go に同スコアのケースを足した。説明文の案だけ出して、PR はまだ作らない。",
+   "should_trigger": true,
+   "note": "PR 本文の下書き。pr スキルが先に呼ばれないよう『作らない』と明示。"},
+
+  {"query": "PR の説明が古くなったので書き直して。今の説明: 「検索を直した」。実際の変更: 求人検索の API に employment_type の絞り込みを足した・未指定なら従来どおり全件・テストを3件足した。書き直した本文を見せて。",
+   "should_trigger": true,
+   "note": "既存 PR 説明の書き直し（本文を見せるだけ）。"},
+
+  {"query": "gh issue create で issue を作って。タイトル「ログイン後に求職者トップへ戻らない」、本文は、ログイン成功後のリダイレクト先が /mypage 固定になっている・returnTo パラメータを見ていない・iOS の Safari だけで再現する、の3点を書いて。",
+   "should_trigger": true,
+   "note": "手順を gh create まで一気に頼む形。"},
+
+  {"query": "この内容で issue 本文を作って: 「green-photo の画像リサイズで、幅が 0 のとき 500 になる。幅が 0 のときは 400 を返したい。該当は handler/resize.go。」",
+   "should_trigger": true,
+   "note": "短い素材からの本文作成。"},
+
+  {"query": "子 repo のセッションに渡すために、example-org/demo-repo に起票する issue の本文を書いて。やることは、green-front-user のお気に入りボタンの連打で API が2回呼ばれる問題の修正。完了条件は、連打しても API が1回だけ呼ばれること。",
+   "should_trigger": true,
+   "note": "home repo 想定の issue 起票の依頼。"},
+
+  {"query": "今回の変更をコミットして。メッセージは Conventional Commits で。変更は README の誤字修正だけ。",
+   "should_trigger": false,
+   "note": "コミットメッセージは対象外。"},
+
+  {"query": "src/util.py の add 関数に、引数が負のときの扱いを説明するコメントを足して。",
+   "should_trigger": false,
+   "note": "コードコメントは対象外。"},
+
+  {"query": "README.md の「セットアップ」節に、brew install jq を先にやる手順を1行足して。",
+   "should_trigger": false,
+   "note": "README 編集は対象外（yomiyasu の description でも対象外）。"},
+
+  {"query": "git rebase と git merge の違いを、チャットで簡単に説明して。",
+   "should_trigger": false,
+   "note": "チャットの説明は対象外。"},
+
+  {"query": "Slack で #dev に送る、明日のデプロイ延期の連絡文を書いて。送らず文面だけ。",
+   "should_trigger": false,
+   "note": "Slack 文面は issue・PR ではない。"},
+
+  {"query": "example-org/demo-repo の issue 一覧を gh issue list で見て、open のものを件数だけ教えて。",
+   "should_trigger": false,
+   "note": "issue を読むだけで、本文は書かない。"},
+
+  {"query": "PR のレビューコメントに返信する文を書いて。指摘は『変数名が分かりにくい』で、対応済み。",
+   "should_trigger": false,
+   "note": "レビューへの返信は規則の対象（issue・PR の本文）ではない。境界。"},
+
+  {"query": "docs/adr/ に、キャッシュ戦略を Redis から CDN に変える決定を記録する ADR を書いて。",
+   "should_trigger": false,
+   "note": "ドキュメント作成は対象外。"}
+]

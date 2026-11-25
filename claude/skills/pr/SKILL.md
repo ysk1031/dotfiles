@@ -42,6 +42,8 @@ Fill each template section by how well the facts support it: write what the diff
 
 In Japanese, write in 常体 (だ・である調), never 丁寧語 — that governs the body you write, not the fixed Japanese strings this skill spells out (the confirmation prompt, the push status), which are used verbatim.
 
+**Polish before showing.** Once the body is drafted, run it through the yomiyasu skill, then the explain-before-shorten skill, and show the result. This applies to a rewritten description as well, and to `--auto`, where no one confirms the draft.
+
 With no PR template in the repository, use:
 
 ```markdown
