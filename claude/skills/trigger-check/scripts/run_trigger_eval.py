@@ -607,9 +607,29 @@ def main(argv=None):
         # of those accumulate per run. The name check is there because this
         # deletes recursively.
         if cfg.workroot.name.startswith("trigger-check-work."):
+            remove_session_logs(cfg.workroot, cfg_dir)
             shutil.rmtree(cfg.workroot, ignore_errors=True)
         print("試行の作業ディレクトリは削除しました（残すなら --keep-work）")
     return 0
+
+
+def remove_session_logs(workroot, cfg_dir):
+    # claude writes each trial's session under projects/<its cwd with every
+    # non-alphanumeric character turned into '-'>. --resume needs it only while
+    # the trial runs; the transcript is already in --out. Left behind, they
+    # pile up by the hundred and get counted as real use by anything that
+    # mines session history.
+    projects = cfg_dir / "projects"
+    prefix = re.sub(r"[^A-Za-z0-9]", "-", str(workroot.resolve())) + "-"
+    left = []
+    for d in projects.glob(prefix + "*"):
+        shutil.rmtree(d, ignore_errors=True)
+        if d.exists():
+            left.append(d)
+    if left:
+        print(f"試行のセッションログを消せませんでした（{len(left)} 個）:")
+        for d in left:
+            print(f"  {d}")
 
 
 if __name__ == "__main__":
