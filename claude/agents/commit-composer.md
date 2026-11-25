@@ -21,7 +21,8 @@ Run: `git diff --staged`
 If no staged changes, return a `NO_CHANGES` JSON response per the output schema below and stop.
 
 **Step 2: Detect Language Convention**
-Run: `git log --oneline -10`
+Run: `git log origin/HEAD --no-merges -20 --format=%s` (if `origin/HEAD` does not resolve, `git log --no-merges -20 --format=%s`)
+- Read the default branch, not the current one: the current branch may hold only your own commits, and merge commits read as English whatever the team writes.
 - If majority contain Japanese → use Japanese
 - Otherwise → use English
 
