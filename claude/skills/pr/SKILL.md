@@ -58,7 +58,7 @@ With no PR template in the repository, use:
 
 ### Confirmation — display the draft and END THE TURN
 
-Skip this whole step under `--auto` and go to Phase 3.
+Skip this whole step under `--auto` and go to Phase 3. A 「PR作って」 from the user — even one that interrupts other work — asks for the PR to be created, not for this step to be skipped. Only `--auto` skips it.
 
 Confirmation happens through the user's next chat message, never through AskUserQuestion: a dialog after the draft redraws the terminal and hides it. Text is only guaranteed visible as the turn's final message with no tool call after it.
 
