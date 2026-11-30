@@ -1,6 +1,6 @@
 """Feed synthetic transcripts to japanese-reply-guard.py and compare its verdict with the expected one.
 
-Usage: python3 -I claude/hooks/japanese-reply-guard.test.py
+Usage: python3 -I claude/hooks/tests/japanese-reply-guard.test.py
 Exits non-zero when any verdict differs.
 """
 import json
@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-HOOK = pathlib.Path(__file__).with_name("japanese-reply-guard.py")
+HOOK = pathlib.Path(__file__).resolve().parent.parent / "japanese-reply-guard.py"
 EN = "I updated the hook and the tests all pass now, so you can commit the change whenever you like."
 JA = "フックを更新し、テストはすべて通りました。いつでもコミットできます。"
 

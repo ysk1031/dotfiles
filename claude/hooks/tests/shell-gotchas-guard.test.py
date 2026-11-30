@@ -1,6 +1,6 @@
 """Feed synthetic commands to shell-gotchas-guard.sh and compare its verdict with the expected one.
 
-Usage: python3 -I claude/hooks/shell-gotchas-guard.test.py
+Usage: python3 -I claude/hooks/tests/shell-gotchas-guard.test.py
 Exits non-zero when any verdict differs.
 """
 import json
@@ -8,7 +8,7 @@ import pathlib
 import subprocess
 import sys
 
-HOOK = pathlib.Path(__file__).with_name("shell-gotchas-guard.sh")
+HOOK = pathlib.Path(__file__).resolve().parent.parent / "shell-gotchas-guard.sh"
 
 CASES = [
     ("deny", "B=origin/main; git show $B:app/x.rb"),

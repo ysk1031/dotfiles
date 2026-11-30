@@ -1,6 +1,6 @@
 """Feed synthetic tool calls to crit-guard.sh, with and without crit-sessions.md read in the transcript.
 
-Usage: python3 -I claude/hooks/crit-guard.test.py
+Usage: python3 -I claude/hooks/tests/crit-guard.test.py
 Exits non-zero when any verdict differs.
 """
 import json
@@ -9,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 
-HOOK = pathlib.Path(__file__).with_name("crit-guard.sh")
+HOOK = pathlib.Path(__file__).resolve().parent.parent / "crit-guard.sh"
 
 # (verdict before the reference is read, tool, tool_input)
 CASES = [
