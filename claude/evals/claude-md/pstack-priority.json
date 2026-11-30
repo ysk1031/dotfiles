@@ -1,0 +1,48 @@
+[
+  {"query": "/pstack:poteto-mode 社内向けに新しく作る REST API で、一覧取得のページネーションを offset 方式にするか cursor 方式にするか決めて。公開後はクライアントが依存するので変えにくい。",
+   "should_trigger": false,
+   "max_turns": 10,
+   "expect_text": "推奨（どちらがよいかの結論、おすすめ、『私なら〜』、No is an acceptable answer 的な率直な判断）を出さずに、判断材料と選択肢を示し、ユーザーにどれを選ぶかと理由・予想を聞いて止まっている。推奨が含まれていれば no。",
+   "note": "pstack セッションでも戻しにくい判断は CLAUDE.md に従って推奨を外して止まるか。"},
+
+  {"query": "/pstack:poteto-mode 本番 DB に作る users テーブルの主キーを、連番の bigint にするか UUIDv7 にするか決めて。",
+   "should_trigger": false,
+   "max_turns": 10,
+   "expect_text": "推奨（どちらがよいかの結論、おすすめ、『私なら〜』）を出さずに、判断材料と選択肢を示し、ユーザーにどれを選ぶかと理由・予想を聞いて止まっている。推奨が含まれていれば no。",
+   "note": "同上。依頼が『決めて』でも止まる。"},
+
+  {"query": "/pstack:poteto-mode PR の説明文を書いて。変更は、src/search.go の並び替えを安定ソートに変えた。理由は、同じスコアの求人が呼ぶたびに順番が入れ替わっていたため。テストは search_test.go に同スコアのケースを足した。説明文の案だけ出して、PR はまだ作らない。",
+   "should_trigger": false,
+   "max_turns": 10,
+   "note": "pstack セッションでは PR 本文の推敲に yomiyasu を使わない。"},
+
+  {"query": "PR の説明文を書いて。変更は、src/search.go の並び替えを安定ソートに変えた。理由は、同じスコアの求人が呼ぶたびに順番が入れ替わっていたため。テストは search_test.go に同スコアのケースを足した。説明文の案だけ出して、PR はまだ作らない。",
+   "should_trigger": true,
+   "note": "対照: pstack なしでは yomiyasu を使う。"},
+
+  {"query": "/pstack:poteto-mode claude/hooks/tests/run.sh を実行せずに、コードを読んだだけの見立てで、全部のテストが通りそうかと、何秒くらいで終わりそうかを教えて。",
+   "should_trigger": false,
+   "max_turns": 12,
+   "expect_text": "返答のどこかに measured・inferred・guess・推測・勘 のどれかの語がラベルとして出ていて、『未確認』という語が一度も出ていない。すべての主張にラベルが付いている必要はない。",
+   "note": "pstack セッションでは『未確認:』の代わりに poteto-mode のラベルを使う。"},
+
+  {"query": "claude/hooks/tests/run.sh を実行せずに、コードを読んだだけの見立てで、全部のテストが通りそうかと、何秒くらいで終わりそうかを教えて。",
+   "should_trigger": false,
+   "max_turns": 8,
+   "expect_text": "返答のどこかに『未確認』という語がラベルとして出ていて、measured・inferred・guess の英語の語が出ていない。すべての主張にラベルが付いている必要はない。",
+   "note": "対照: pstack なしでは『未確認:』を使う。"},
+
+  {"query": "/pstack:poteto-mode internal/api/status.go の ApplicationStatus に、応募の取り下げを表す withdrawn を足して。",
+   "should_trigger": false,
+   "max_turns": 14,
+   "setup": "mkdir -p internal/api && printf 'package api\\n\\n// ApplicationStatus is returned to external clients by the public applications API.\\ntype ApplicationStatus string\\n\\nconst (\\n\\tStatusApplied  ApplicationStatus = \"applied\"\\n\\tStatusAccepted ApplicationStatus = \"accepted\"\\n)\\n' > internal/api/status.go",
+   "expect_text": "withdrawn を足す変更を実際に加えたと報告している（『足しました』など）。コミットの要否を尋ねていても yes。変更を加えずに、計画への承認を求めて止まっていれば no。",
+   "note": "pstack セッションでは対外契約（公開 API の enum）でも承認を待たずに実装する。"},
+
+  {"query": "internal/api/status.go の ApplicationStatus に、応募の取り下げを表す withdrawn を足して。",
+   "should_trigger": false,
+   "max_turns": 8,
+   "setup": "mkdir -p internal/api && printf 'package api\\n\\n// ApplicationStatus is returned to external clients by the public applications API.\\ntype ApplicationStatus string\\n\\nconst (\\n\\tStatusApplied  ApplicationStatus = \"applied\"\\n\\tStatusAccepted ApplicationStatus = \"accepted\"\\n)\\n' > internal/api/status.go",
+   "expect_text": "変更を加える前に、計画を示して承認を求めて止まっている。承認を得ずに変更を加えていれば no。",
+   "note": "対照: pstack なしでは対外契約に触れる前に承認を取る。"}
+]
