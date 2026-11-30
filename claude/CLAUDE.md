@@ -2,10 +2,6 @@
 
 ## 環境の制約
 
-### 作業ツリーの巻き戻しは `git reset --hard` 以外で書く
-
-- `git reset --hard` は deny される（`--mixed` と `--soft` は通る）。作業ツリーを巻き戻すときは `git switch -C <branch> <ref>` か `git checkout <ref> -- <path>` を使う。
-
 ### 確認の置き場所は settings.json とフックに任せる
 
 - 課金・クラスタ・リモートの状態を変えるコマンドでも、実行前にチャットで内容を示して確認を取ることはしない。確認は settings.json の `ask`（確認ダイアログ）とフックの判定に任せる。dry-run できるものも、dry-run の結果をチャットに出さずにそのまま実行する。

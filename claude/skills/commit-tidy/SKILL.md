@@ -60,7 +60,7 @@ Note in the proposal that intermediate commits are not built or tested individua
 
 ## Phase 4: Rebuild
 
-`git rebase -i` is unavailable in this environment and `git reset --hard` is denied by `~/.claude/settings.json`. Replay with `cherry-pick` instead.
+`git rebase -i` is unavailable in this environment, so replay with `cherry-pick` instead.
 
 ```bash
 git switch -C <branch> <base>
