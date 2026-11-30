@@ -33,7 +33,9 @@ cmd=$(perl -pe 's/('"'"'[^'"'"']*'"'"'|"[^"]*")|\s*(?:[12]?>>?\s*&[12]|[12]?>>?\
 
 # Judge flags and operators on the text outside quotes, so SQL such as `a || b`
 # or a literal '--dry_run' inside the query does not count.
-no_single=$(sed -E "s/'[^']*'//g" <<<"$cmd")
+# Whichever quote opens first wins: a ' inside "..." is literal there, and the
+# $(...) it wraps still expands.
+no_single=$(sed -E "s/(\\\\.)|'[^']*'|(\"([^\"\\\\]|\\\\.)*\")/\\1\\2/g" <<<"$cmd")
 # Reading SQL from a plain file path (`$(cat x.sql)`, `< x.sql`) is safe to repeat
 # in the dry-run. Any other $(...) or backtick still expands arbitrary commands.
 path='[A-Za-z0-9_./~-]+'
