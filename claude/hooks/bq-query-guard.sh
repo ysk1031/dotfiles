@@ -14,7 +14,7 @@ input=$(cat)
 cmd=$(jq -r '.tool_input.command // ""' <<<"$input")
 
 bq_query='(^|[^[:alnum:]_.-])bq([[:space:]]+-[^[:space:]]+)*[[:space:]]+query([[:space:]]|$)'
-unquoted=$(sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g" <<<"$cmd")
+unquoted=$(perl -0pe 's/(\\.)|\x27[^\x27]*\x27|"(?:[^"\\]|\\.)*"/defined $1 ? $1 : ""/gse' <<<"$cmd")
 if ! grep -qE "$bq_query" <<<"$unquoted"; then
   exit 0
 fi
@@ -24,6 +24,12 @@ decide() {
   exit 0
 }
 ask() { decide ask "${1:-bq query は課金されます。実行してよいか確認してください。}"; }
+
+# bq reads a quoted argument that starts with `--` as a flag and fails before it runs.
+# Judged on top-level quoted arguments only, so a `"--x"` inside the SQL does not count.
+if perl -0ne 'while (/(\\.)|(\x27[^\x27]*\x27|"(?:[^"\\]|\\.)*")/gs) { exit 0 if defined $2 && $2 =~ /^.--/s && substr($_, $-[2] - 1, 1) =~ /\s/ } exit 1' <<<"$cmd"; then
+  decide deny "bq は先頭が -- の引数をフラグと読み、SQL として実行できません。SQL の先頭にコメント（-- ...）を書かず、コメントは WITH や SELECT の後ろに置いて、書き直して再実行してください。"
+fi
 
 cwd=$(jq -r '.cwd // ""' <<<"$input")
 
