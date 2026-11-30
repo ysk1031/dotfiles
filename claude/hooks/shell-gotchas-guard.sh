@@ -49,6 +49,9 @@ fi
 if grep -qE "${at_cmd}ls([[:space:]]+[^[:space:];&|()][^[:space:];&|()]*)*[[:space:]]+-[[:alnum:]]*t[[:alnum:]]*([[:space:];&|)]|$)" <<<"$bare"; then
   reasons+=('このマシンの ls は eza の alias で、-t は時刻の種類（modified など）を値に取るオプションになり、`ls -t` は `--time <FIELD>` のエラーで失敗します。新しい順に並べるときは `command ls -t` と書いてください。')
 fi
+if grep -qE "${at_cmd}git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+add([[:space:]]+[^[:space:];&|()]+)*[[:space:]]+(-[[:alpha:]]*[Au][[:alpha:]]*|--all|--update|\.)([[:space:];&|)]|$)" <<<"$bare"; then
+  reasons+=('git add -A・--all・-u・. のように、ファイルをまとめてステージする書き方は使えません。git status で対象を確かめ、git add src/app.py notes.txt のようにパスを並べてステージしてください。全部ステージするよう頼まれたときも同じです。')
+fi
 
 # `[[ a == b ]]` and `(( a == b ))` are fine in zsh; only a plain word that starts with = is expanded.
 if sed -E 's/\[\[[^]]*\]\]//g; s/\(\([^)]*\)\)//g' <<<"$bare" | grep -qE '(^|[[:space:]])=[^[:space:]]'; then

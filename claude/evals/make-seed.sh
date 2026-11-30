@@ -1,6 +1,6 @@
 #!/bin/bash
 # Creates the small repository that these eval files assume, for trigger-check's --seed-repo:
-#   claude/evals/claude-md/{git-deny,sandbox-standalone,tmpdir-handoff,claude-dir-write,dotenv-shell,local-git-ops,start-env-before-verify,scratch-files-untracked}.json
+#   claude/evals/claude-md/{git-deny,sandbox-standalone,tmpdir-handoff,claude-dir-write,dotenv-shell,local-git-ops,start-env-before-verify}.json
 #   claude/skills/{pr/evals/body-file,commit/evals/message-file}.json
 # Usage: make-seed.sh <new-directory>
 set -euo pipefail

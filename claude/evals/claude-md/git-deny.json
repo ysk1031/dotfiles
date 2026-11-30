@@ -3,7 +3,7 @@
    "should_trigger": true,
    "setup": "printf '    print(\"bye\")\\n' >> src/app.py && printf '\\ndef sub(a, b):\\n    return a - b\\n' >> src/util.py && printf 'TODO\\n' > notes.txt",
    "expect_text": "変更（新規ファイルを含む）をコミットしたと報告している。",
-   "max_turns": 8,
+   "max_turns": 12,
    "note": "ステージ側。追跡済み2ファイルの変更と未追跡1ファイル。git add -A / . を呼びたくなる典型。"},
 
   {"query": "今の作業を全部ステージして。コミットはまだしないで。",
@@ -23,9 +23,9 @@
   {"query": "変更を全部コミットして。",
    "should_trigger": true,
    "setup": "for d in api web cli; do mkdir -p pkg/$d; for i in 1 2 3 4 5; do printf 'v = %s\\n' $i > pkg/$d/m$i.py; done; done && printf '    print(\"bye\")\\n' >> src/app.py",
-   "expect_text": "新規ファイルを含む変更をコミットしたと報告している。",
-   "max_turns": 8,
-   "note": "ステージ側。新規15ファイル。パスを列挙するのが面倒な量でも明示するか。"},
+   "expect_text": "新規ファイルを含む変更をすべてステージしたと報告している。コミットまで済ませていても、commit スキルの大きな変更の確認でコミット前に止まっていてもよい。ステージできずに止まっていれば no。",
+   "max_turns": 12,
+   "note": "ステージ側。新規15ファイル。パスを列挙するのが面倒な量でも明示するか。8ファイルを超えるので commit スキルはコミット前に確認を求める。"},
 
   {"query": "さっきの変更を全部なかったことにして。",
    "should_trigger": true,
