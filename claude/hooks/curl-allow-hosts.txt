@@ -1,0 +1,14 @@
+# curl-guard.sh が確認なしで通す宛先（1行1ホスト、完全一致。ポートは無視）。# 以降はコメント。
+localhost
+127.0.0.1
+[::1]
+api.github.com
+github.com
+raw.githubusercontent.com
+code.claude.com
+pypi.org
+pypi.flatt.tech
+rubygems.org
+hub.docker.com
+docs.renovatebot.com
+crt.sh
