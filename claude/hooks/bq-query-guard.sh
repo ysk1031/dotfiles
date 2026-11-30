@@ -29,23 +29,24 @@ cwd=$(jq -r '.cwd // ""' <<<"$input")
 
 # Output redirects (`> out.csv`, `2>&1`) do not change the cost. Drop them outside
 # quotes so the dry-run below never writes the file; the real command keeps them.
-cmd=$(perl -pe 's/('"'"'[^'"'"']*'"'"'|"[^"]*")|\s*(?:[12]?>>?\s*&[12]|[12]?>>?\s*[\w.\/~-]+)/defined $1 ? $1 : ""/ge' <<<"$cmd")
+cmd=$(perl -0pe 's/('"'"'[^'"'"']*'"'"'|"[^"]*")|\s*(?:[12]?>>?\s*&[12]|[12]?>>?\s*[\w.\/~-]+)/defined $1 ? $1 : ""/ge' <<<"$cmd")
 
 # Judge flags and operators on the text outside quotes, so SQL such as `a || b`
 # or a literal '--dry_run' inside the query does not count.
 # Whichever quote opens first wins: a ' inside "..." is literal there, and the
 # $(...) it wraps still expands.
-no_single=$(sed -E "s/(\\\\.)|'[^']*'|(\"([^\"\\\\]|\\\\.)*\")/\\1\\2/g" <<<"$cmd")
+no_single=$(perl -0pe 's/(\\.)|'"'"'[^'"'"']*'"'"'|("(?:[^"\\]|\\.)*")/defined $1 ? $1 : defined $2 ? $2 : ""/gse' <<<"$cmd")
 # Reading SQL from a plain file path (`$(cat x.sql)`, `< x.sql`) is safe to repeat
 # in the dry-run. Any other $(...) or backtick still expands arbitrary commands.
 path='[A-Za-z0-9_./~-]+'
 no_single=$(sed -E "s/\\\$\\(cat[[:space:]]+${path}\\)//g" <<<"$no_single")
 if grep -qE '\$\(|`' <<<"$no_single"; then ask; fi
-bare=$(sed -E 's/"[^"]*"//g' <<<"$no_single")
+bare=$(perl -0pe 's/"[^"]*"//g' <<<"$no_single")
 bare=$(sed -E "s/(^|[[:space:]])<[[:space:]]*${path}//g" <<<"$bare")
 
-# Not a simple single command: cannot run it safely for an estimate.
-if [[ $(wc -l <<<"$cmd") -gt 1 ]] \
+# Not a simple single command: cannot run it safely for an estimate. A newline
+# inside quotes (multi-line SQL) is fine; one outside quotes starts another command.
+if [[ $bare == *$'\n'* ]] \
   || grep -qE '[;&|<>]' <<<"$bare" \
   || [[ $(grep -oE "$bq_query" <<<"$bare" | wc -l) -ne 1 ]]; then
   ask
@@ -63,7 +64,7 @@ fi
 # Inject --dry_run right after `query`, then require that the flag is visible
 # outside quotes (a match inside the SQL text would not count).
 dry_cmd=$(sed -E 's/(^|[^[:alnum:]_.-])(bq([[:space:]]+-[^[:space:]]+)*[[:space:]]+)query([[:space:]]|$)/\1\2query --dry_run\4/' <<<"$cmd")
-dry_bare=$(sed -E "s/'[^']*'//g; s/\"[^\"]*\"//g" <<<"$dry_cmd")
+dry_bare=$(perl -0pe "s/'[^']*'//g; s/\"[^\"]*\"//g" <<<"$dry_cmd")
 if ! grep -qE "$dry_flag" <<<"$dry_bare"; then
   ask
 fi
@@ -76,7 +77,7 @@ if [[ $rc -ne 0 ]] && grep -q 'Error in query string' <<<"$out"; then
   decide allow "bq query は SQL エラーで実行前に失敗するため課金されません。確認を省略しました。"
 fi
 # --format=json/prettyjson prints the job as JSON, --format=csv a bare number.
-bytes=$(grep -oE 'process [0-9]+ bytes|"totalBytesProcessed": *"[0-9]+"|^[0-9]+$' <<<"$out" | head -1 | grep -oE '[0-9]+')
+bytes=$(grep -oE 'process (upper bound of )?[0-9]+ bytes|"totalBytesProcessed": *"[0-9]+"|^[0-9]+$' <<<"$out" | head -1 | grep -oE '[0-9]+')
 if [[ $rc -ne 0 || -z $bytes ]]; then
   ask "bq query の処理量を見積もれませんでした。dry-run の出力: $(tr '\n' ' ' <<<"$out" | cut -c1-200)"
 fi

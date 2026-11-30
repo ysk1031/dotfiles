@@ -2,7 +2,8 @@
 
 Usage: python3 -I claude/hooks/tests/bq-query-guard.test.py
 Exits non-zero when any verdict differs. "pass" means the hook stayed silent (not a bq query).
-The fake bq answers the dry-run by a word in the SQL: SMALL (1 MB), BIG (10 TiB, over the
+The fake bq answers the dry-run by a word in the SQL: SMALL (1 MB), UPPER (1 MB, worded
+"upper bound of", as BigQuery does for views and partitioned tables), BIG (10 TiB, over the
 limit), BADSQL (a query-string error), anything else fails. It also logs its arguments, so
 the test can check that the dry-run, not the real query, was run.
 """
@@ -16,10 +17,11 @@ import tempfile
 HOOK = pathlib.Path(__file__).resolve().parent.parent / "bq-query-guard.sh"
 
 FAKE_BQ = r"""#!/bin/bash
-printf '%s\n' "$*" >> "$BQ_LOG"
+printf '%s\0' "$*" >> "$BQ_LOG"
 case "$*" in *--dry_run*) ;; *) echo "real query ran"; exit 0 ;; esac
 case "$*" in
   *SMALL*) echo "Query successfully validated. Assuming the tables are not modified, running this query will process 1048576 bytes of data." ;;
+  *UPPER*) echo "Query successfully validated. Assuming the tables are not modified, running this query will process upper bound of 1048576 bytes of data." ;;
   *BIG*) echo "Query successfully validated. Assuming the tables are not modified, running this query will process 10995116277760 bytes of data." ;;
   *BADSQL*) echo "Error in query string: Syntax error"; exit 1 ;;
   *) echo "BigQuery error: something broke"; exit 2 ;;
@@ -31,10 +33,16 @@ CASES = [
     ("allow", "bq query --dry_run=true 'SELECT 1'"),
     ("allow", "bq query --nouse_legacy_sql 'SELECT SMALL FROM t'"),
     ("allow", "bq --project_id=p query 'SELECT SMALL FROM t'"),
+    ("allow", "bq query 'SELECT UPPER FROM t'"),
     ("allow", "bq query 'SELECT SMALL FROM t' > out.csv"),
     ("allow", "bq query 'SELECT SMALL FROM t' 2>&1"),
     ("allow", "bq query 'SELEC BADSQL'"),
     ("allow", "bq query 'SELECT SMALL, \"$(x)\" FROM t'"),
+    ("allow", "bq query 'SELECT SMALL\nFROM `p.d.t`\nWHERE a >= 1 AND b < 2 AND c = \"x\"'"),
+    ("allow", "bq query --dry_run 'SELECT 1\nFROM t'"),
+    ("ask", "bq query 'SELECT BIG\nFROM t'"),
+    ("ask", "bq query 'SELECT SMALL\nFROM t' --nodry_run"),
+    ("ask", "bq query 'SELECT SMALL\nFROM `$(x)`' | head"),
     ("ask", "bq query 'SELECT BIG FROM t'"),
     ("ask", "bq query 'SELECT OTHER FROM t'"),
     ("ask", "bq query --nodry_run 'SELECT SMALL FROM t'"),
@@ -70,7 +78,7 @@ def main():
             out = subprocess.run(["bash", str(HOOK)], input=json.dumps(payload),
                                  capture_output=True, text=True, env=env).stdout
             got = json.loads(out)["hookSpecificOutput"]["permissionDecision"] if out.strip() else "pass"
-            calls = log.read_text().splitlines()
+            calls = [c for c in log.read_text().split("\0") if c]
             if got != want:
                 bad += 1
                 print(f"NG want={want} got={got} {cmd!r}")
