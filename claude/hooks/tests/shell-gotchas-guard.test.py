@@ -20,7 +20,10 @@ CASES = [
     ("allow", "echo \"host=$HOST:8080\""),
     ("deny", "echo '[{\"reply_to\": \"c_1\", \"body\": \"a\\nb\"}]' | crit comment --json"),
     ("deny", "echo '[\n  {\"reply_to\": \"r_1\", \"body\": \"x\\n\\ny\"}\n]' | crit comment --json --author 'Claude Code'"),
-    ("allow", "printf '%s\\n' '[{\"body\": \"a\\nb\"}]' | crit comment --json"),
+    ("deny", "printf '%s\\n' '[{\"body\": \"a\\nb\"}]' | crit comment --json"),
+    ("allow", "printf '%s\\n' '[{\"body\": \"a\\nb\"}]' | jq ."),
+    ("allow", "crit comment --json --file /private/tmp/x/c.json"),
+    ("deny", "cd repo && crit comment --json --file c.json"),
     ("allow", "echo 'line1\\nline2'"),
     ("allow", "echo '{\"a\": 1}' | jq ."),
     ("deny", "timeout 300 go test ./..."),
@@ -135,6 +138,14 @@ CASES = [
     ("allow", "git log | head -3"),
     ("allow", "gh pr create --body-file - <<'EOF'\nx | y; z\nEOF"),
     ("allow", "echo gh | wc -c"),
+    ("deny", "cat .env"),
+    ("deny", "ls -la .env | head -2"),
+    ("deny", "grep DATABASE_URL app/.env.local"),
+    ("deny", "cd app && source .env && rails c"),
+    ("allow", "cat .env.example"),
+    ("allow", "ls -la .env"),
+    ("allow", "grep -rn 'dotenv' config/"),
+    ("allow", "cat config/env.rb"),
 ]
 
 bad = 0

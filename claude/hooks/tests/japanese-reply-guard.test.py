@@ -36,6 +36,16 @@ CASES = [
     ("allow", "これを直してください", EN, {"stop_hook_active": True}),
     ("allow", "これを直してください", "Edited `claude/hooks/a.sh` and ran python3 -I x.py. 結果は問題なしです。", {}),
     ("block", [{"type": "text", "text": "<system-reminder>x</system-reminder>"}, {"type": "text", "text": "直してください"}], EN, {}),
+    ("block", "これを直してください", "作業ツリーに残っている変更を確認しました。", {}),
+    ("block", "これを直してください", "各版の gem で定義を読めば決着します。", {}),
+    ("block", "これを直してください", "BigQuery の表のカラムを足しました。".replace(" ", ""), {}),
+    ("block", "これを直してください", "設定の正本は dotfiles 側です。", {}),
+    ("allow", "これを直してください", "案と却下理由を2列の表にまとめました。", {}),
+    ("allow", "これを直してください", "表示が崩れる原因は CSS でした。最新版の Ruby で動きます。", {}),
+    ("allow", "これを直してください", "日本語版のドキュメントにも反映しました。", {}),
+    ("allow", "これを直してください", "作業ツリーに残っている変更を確認しました。", {"stop_hook_active": True}),
+    ("allow", "Please fix this", "作業ツリー", {}),
+    ("allow", "「版」って何？", "「版」はバージョンのことでした。以後はバージョンと書きます。", {}),
 ]
 
 bad = 0

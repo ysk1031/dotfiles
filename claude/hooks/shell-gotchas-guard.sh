@@ -115,11 +115,18 @@ if grep -qE "(>>?[[:space:]]*[\"']?${claude_dir}|(^|[[:space:];&|(])tee([[:space
 fi
 # These run outside the sandbox only as a single command; with $(...), a pipe, ; or && the whole
 # call runs inside it and cannot read the credentials or ~/.config.
-excluded='(gh|bq|gcloud|aws|kubectl)'
+excluded='(gh|bq|gcloud|aws|kubectl|crit)'
 if grep -qE "${at_cmd}${excluded}[[:space:]]" <<<"$bare" \
   && { grep -qE '\$\(|`' <<<"$no_single" \
     || grep -qE '\||;|&&|(^|[^<])<([^<]|$)|(^|[[:space:]])(for|while)[[:space:]]' <<<"$bare"; }; then
-  reasons+=('gh・bq・gcloud・aws・kubectl は、1回の Bash 呼び出しに単独で書いたときだけ sandbox の外で動きます。$(...)・パイプ・; や &&・< ・ループと組み合わせると sandbox の中で動き、認証情報を読めず operation not permitted で失敗します。コマンドを分けて1つずつ呼び、長い本文はファイルに書いて --body-file のようなファイル指定のオプションで渡してください。')
+  reasons+=('gh・bq・gcloud・aws・kubectl・crit は、1回の Bash 呼び出しに単独で書いたときだけ sandbox の外で動きます。$(...)・パイプ・; や &&・< ・ループと組み合わせると sandbox の中で動き、認証情報を読めず operation not permitted で失敗します。コマンドを分けて1つずつ呼び、長い本文はファイルに書いて --body-file のようなファイル指定のオプションで渡してください。')
+fi
+
+# The organisation's precheck-irreversible.sh stops any call that names a .env file next to a
+# read command, and its message does not say what to do instead.
+if grep -qE '(^|[^[:alnum:]_.-])\.env(\.(local|development|dev|test|production|prod|staging|stage)[[:alnum:]._-]*)?([^[:alnum:]._-]|$)' <<<"$flat" \
+  && grep -qE "${at_cmd}(cat|head|tail|grep|rg|sed|awk|less|more|bat|source|\\.)[[:space:]]" <<<"$bare"; then
+  reasons+=('.env と読み取りコマンド（cat・head・grep・sed など、パイプの先も含む）が同じ呼び出しにあると、組織のフック precheck-irreversible.sh が止めます。必要な変数名や値は docker-compose.yml や .env.example を読むか、ユーザーに聞いてください。')
 fi
 
 (( ${#reasons[@]} == 0 )) && exit 0
